@@ -128,3 +128,63 @@ def uploaded_file(filename):
         "uploads",
     )
     return send_from_directory(upload_folder, str(safe_path))
+
+@public.route("/sitemap.xml")
+def sitemap():
+    """XML sitemap containing only public, published property pages."""
+    from flask import Response
+
+    properties = (
+        Property.query.filter_by(is_published=True)
+        .order_by(Property.updated_at.desc(), Property.id.asc())
+        .all()
+    )
+    urls = [
+        (url_for("public.properties", _external=True), None),
+    ]
+    urls.extend(
+        (
+            url_for("public.property_detail", property_id=prop.id, _external=True),
+            prop.updated_at or prop.submitted_at,
+        )
+        for prop in properties
+    )
+
+    entries = []
+    for location, modified in urls:
+        lastmod = (
+            f"<lastmod>{modified.date().isoformat()}</lastmod>"
+            if modified else ""
+        )
+        entries.append(
+            f"<url><loc>{location}</loc>{lastmod}</url>"
+        )
+    xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+        + "".join(entries)
+        + "</urlset>"
+    )
+    return Response(xml, mimetype="application/xml")
+
+
+@public.route("/robots.txt")
+def robots_txt():
+    """Allow public discovery while keeping account and operational areas private."""
+    from flask import Response
+
+    content = """User-agent: *
+Allow: /
+Disallow: /login
+Disallow: /register
+Disallow: /logout
+Disallow: /admin/
+Disallow: /student/
+Disallow: /landlord/
+Disallow: /notifications/
+Disallow: /force-change-password
+Disallow: /uploads/
+
+Sitemap: https://homebridge.synexistech.co.zw/sitemap.xml
+"""
+    return Response(content, mimetype="text/plain")
