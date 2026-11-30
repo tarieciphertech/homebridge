@@ -139,12 +139,13 @@ def sitemap():
         .order_by(Property.updated_at.desc(), Property.id.asc())
         .all()
     )
+    canonical_origin = "https://homebridge.synexistech.co.zw"
     urls = [
-        (url_for("public.properties", _external=True), None),
+        (canonical_origin + url_for("public.properties"), None),
     ]
     urls.extend(
         (
-            url_for("public.property_detail", property_id=prop.id, _external=True),
+            canonical_origin + url_for("public.property_detail", property_id=prop.id),
             prop.updated_at or prop.submitted_at,
         )
         for prop in properties
@@ -183,7 +184,6 @@ Disallow: /student/
 Disallow: /landlord/
 Disallow: /notifications/
 Disallow: /force-change-password
-Disallow: /uploads/
 
 Sitemap: https://homebridge.synexistech.co.zw/sitemap.xml
 """
